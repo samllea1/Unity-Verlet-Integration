@@ -3,9 +3,13 @@ using UnityEngine;
 
 public class verlet : MonoBehaviour
 {
-    [Header("Rope")]
+    public bool enableCollisions = false;
+
+    [Header("Segments")]
     public int segments = 10;
     public float segmentDistances = 1;
+    public float pointRadius = 0.5f;
+    public float bounce = 0.95f;
 
     [Header("Constraints")]
     public int constraintSteps = 20;
@@ -51,6 +55,9 @@ public class verlet : MonoBehaviour
         for(int i = 0; i < constraintSteps; i++)
         {
             UpdateConstraints();
+
+            if(i%2 == 0 && enableCollisions)
+                SolveCollisions();
         }
 
         if(lineRenderer)
@@ -115,19 +122,58 @@ public class verlet : MonoBehaviour
         }
     }
 
+    // Collision Solver is WIP
+    // i kinda rushed it, but it works.
+    private void SolveCollisions()
+    {
+        for(int i = 0; i < points.Count; i++)
+        {
+            Point currentPoint = points[i];
+            if(currentPoint.pinned)
+                continue;
+
+            Vector3 velocity = currentPoint.newPosition-currentPoint.oldPosition;
+            
+            foreach(Collider collider in Physics.OverlapSphere(currentPoint.newPosition, pointRadius))
+            {
+                Vector3 closestPoint = collider.ClosestPoint(currentPoint.newPosition);
+                Vector3 collisionNormal = (closestPoint-currentPoint.newPosition).normalized;
+                float distance = Vector3.Distance(closestPoint, currentPoint.newPosition);
+
+                if(collisionNormal == Vector3.zero)
+                {
+                    collisionNormal = (collider.transform.position-currentPoint.newPosition).normalized;
+                }
+
+                currentPoint.newPosition += collisionNormal*(distance-pointRadius);
+                velocity = Vector3.Reflect(velocity, collisionNormal) * bounce;
+            }
+            
+            currentPoint.oldPosition = currentPoint.newPosition-velocity;
+            points[i] = currentPoint;
+        }
+    }
+
     private void OnDrawGizmos()
     {
         gizmosOn = false;
         for(int i = 0; i < points.Count; i++)
         {
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(points[i].newPosition, segmentDistances/2);
+            Gizmos.DrawWireSphere(points[i].newPosition, pointRadius);
 
             if(i == points.Count-1)
                 continue;
 
             Gizmos.color = Color.blue;
             Gizmos.DrawLine(points[i].newPosition, points[i+1].newPosition);
+
+            Gizmos.color = Color.green;
+            foreach(Collider collider in Physics.OverlapSphere(points[i].newPosition, pointRadius))
+            {
+                Vector3 closestPoint = collider.ClosestPoint(points[i].newPosition)-points[i].newPosition;
+                Gizmos.DrawWireSphere(points[i].newPosition+(Vector3.Normalize(closestPoint)*(Vector3.Magnitude(closestPoint)-pointRadius)), pointRadius);
+            }
         }
     }
 }
