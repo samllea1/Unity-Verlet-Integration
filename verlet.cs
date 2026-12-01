@@ -62,7 +62,7 @@ public class verlet : MonoBehaviour
         lineRenderer.positionCount = _segments;
         for(int i = 0; i < _segments; i++)
         {
-            points.Add(new Point(new Vector3(1*(i*_segmentDistances), 0, 0), i == 0));
+            points.Add(new Point(new Vector3(1*(i*_segmentDistances), 0, 0)+transform.position, i == 0));
         }
     }
 
@@ -131,5 +131,3 @@ public class verlet : MonoBehaviour
         }
     }
 }
-
-// Created By samllea1
